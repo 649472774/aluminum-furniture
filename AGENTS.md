@@ -81,6 +81,22 @@ Done:
   ...
 ```
 
+## 云端 (Copilot Coding Agent / GitHub Actions)
+
+`.github/workflows/copilot-setup-steps.yml` 会预装：
+- Python 3.12
+- OpenSCAD (apt) + xvfb (虚拟显示, headless 渲染需要)
+- NopSCADlib → `~/.local/share/OpenSCAD/libraries/NopSCADlib`
+
+云端跑 design.py 必须用 `xvfb-run` 包一层:
+```bash
+cd projects/tote-bin-cabinet
+xvfb-run --auto-servernum python design.py
+```
+
+`design.py` 已跨平台 (auto-detect openscad via PATH, 用 `OPENSCADPATH` 环境变量找 NopSCADlib)，
+本地 Windows 和云端 Linux 都能跑同一份代码。
+
 ## 当前 monorepo 状态
 
 - 还没抽取 `common/` 公共代码 — 等第二个家具项目出现时再抽

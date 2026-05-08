@@ -1,0 +1,58 @@
+name: "Copilot Setup Steps"
+
+# Auto-run when the file changes (so you can validate it),
+# plus manual trigger from the Actions tab.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/copilot-setup-steps.yml
+  pull_request:
+    paths:
+      - .github/workflows/copilot-setup-steps.yml
+
+jobs:
+  # MUST be named `copilot-setup-steps` for the cloud agent to pick it up.
+  copilot-setup-steps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install OpenSCAD
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends openscad xvfb
+          openscad --version
+
+      - name: Install NopSCADlib
+        run: |
+          # OpenSCAD's default user-library path on Linux
+          LIB_DIR="$HOME/.local/share/OpenSCAD/libraries"
+          mkdir -p "$LIB_DIR"
+          if [ ! -f "$LIB_DIR/NopSCADlib/lib.scad" ]; then
+            git clone --depth 1 https://github.com/nophead/NopSCADlib.git "$LIB_DIR/NopSCADlib"
+          fi
+          ls "$LIB_DIR/NopSCADlib/lib.scad"
+          # Belt-and-suspenders: also export OPENSCADPATH for downstream steps/agent
+          echo "OPENSCADPATH=$LIB_DIR" >> "$GITHUB_ENV"
+
+      - name: Smoke test (regenerate tote-bin-cabinet)
+        working-directory: projects/tote-bin-cabinet
+        env:
+          PYTHONIOENCODING: utf-8
+        run: |
+          # xvfb-run wraps OpenSCAD with a virtual display — needed by some
+          # apt-shipped OpenSCAD builds even for headless PNG export.
+          xvfb-run --auto-servernum python design.py
+          echo "--- generated files ---"
+          ls -lh render_iso.png cabinet.scad bom.csv bom_aluminum.txt cut_list.txt

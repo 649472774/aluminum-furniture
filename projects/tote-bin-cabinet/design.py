@@ -15,13 +15,42 @@ Drawers: 5 x  346 x 270 x 130 plastic boxes (5#)
 Run:  python design.py
 """
 from __future__ import annotations
-import os, csv, math, subprocess, textwrap
+import os, sys, csv, math, shutil, subprocess, textwrap
 from pathlib import Path
 
 # -------------------------------------------------- environment
-OPENSCAD = r"C:\Program Files\OpenSCAD (Nightly)\openscad.exe"
-LIB_PATH  = str(Path.home() / "Documents" / "OpenSCAD" / "libraries")
-HERE      = Path(__file__).parent
+# Cross-platform OpenSCAD discovery:
+#   1. $OPENSCAD_BIN env var (explicit override)
+#   2. `openscad` / `openscad-nightly` on PATH (Linux/macOS, also Windows if added)
+#   3. Windows default install paths (Nightly preferred, then stable)
+def _find_openscad() -> str:
+    if p := os.environ.get("OPENSCAD_BIN"):
+        return p
+    for name in ("openscad", "openscad-nightly"):
+        if p := shutil.which(name):
+            return p
+    if sys.platform == "win32":
+        for p in (r"C:\Program Files\OpenSCAD (Nightly)\openscad.exe",
+                  r"C:\Program Files\OpenSCAD\openscad.exe"):
+            if Path(p).exists():
+                return p
+    return "openscad"  # last resort, will produce a clear FileNotFoundError later
+
+# NopSCADlib library path:
+#   1. $OPENSCADPATH (OpenSCAD's own env var)
+#   2. Per-OS default
+def _find_lib_path() -> str:
+    if p := os.environ.get("OPENSCADPATH"):
+        return p
+    if sys.platform == "win32":
+        return str(Path.home() / "Documents" / "OpenSCAD" / "libraries")
+    if sys.platform == "darwin":
+        return str(Path.home() / "Documents" / "OpenSCAD" / "libraries")
+    return str(Path.home() / ".local" / "share" / "OpenSCAD" / "libraries")
+
+OPENSCAD = _find_openscad()
+LIB_PATH = _find_lib_path()
+HERE     = Path(__file__).parent
 
 # -------------------------------------------------- design parameters
 # --- Body (above kick board) ---
