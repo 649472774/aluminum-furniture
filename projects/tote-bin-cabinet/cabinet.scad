@@ -2,9 +2,18 @@
 // 5-Drawer Cabinet  --  All-Bracket Joinery (auto-generated)
 //   Body:  313 x 400 x 820 mm    Base:  273 x 380 x 140 mm
 //   Body inset 20mm L+R+back from cabinet front (front flush)
-//   Joinery: 42 M5 inner-hidden corner brackets, all in T-slots
+//   Joinery: 42 brackets total
+//     - 38 external L corner brackets (E20, M5 cap screw + T-nut)
+//     - 4 stiffener plates at body/base joint (custom 40x40x4 + 4 M5 bolts)
 //
 include <NopSCADlib/lib.scad>
+
+// M5 variant of NopSCADlib's E20_corner_bracket (default uses M4 t-nut).
+// Re-using NopSCADlib's bracket geometry but with M5 sliding T-nut so the
+// assembly module (extrusion_corner_bracket_assembly) auto-picks M5 cap
+// screw + M5 T-nut models. Hole clearance also auto-sized for M5.
+E20_corner_bracket_M5 = ["E20_corner_bracket_M5", [28, 28, 20], 2, 3, 19.5,
+                         M5_sliding_t_nut, E2020t];
 
 W = 313; D = 400; HB = 820; P = 20;
 WB = 273; DB = 380; HBASE = 140;
@@ -74,13 +83,13 @@ yrail(0, HB-P);    yrail(W-P, HB-P);
 // Middle dividers (Y-rails) for 5 drawers — between verts (verts run through)
 for (z = [160, 320, 480, 640]) { yrail(0, z); yrail(W-P, z); }
 
-// ============ M5 INNER CORNER BRACKETS ============
+// ============ CORNER BRACKETS ============
 // Two render modes (toggle REAL_BRACKETS in design.py):
-//   true  = realistic L-shaped brackets with grub-screw heads
+//   true  = realistic NopSCADlib bracket models with cap screws + T-nuts
 //   false = simple colored cubes straddling each L-edge (faster)
-//   DARK BLUE  = body frame brackets
-//   DARK GREEN = base frame brackets
-//   BRIGHT RED = body-to-base joint brackets (special, in the L-corner)
+//   DARK BLUE  = body frame brackets   (external L, E20)
+//   DARK GREEN = base frame brackets   (external L, E20)
+//   BRIGHT RED = body-to-base joint brackets (custom stiffener plate)
 REAL_BRACKETS = true;
 
 // Color lookup
@@ -89,33 +98,36 @@ function bracket_color(kind) =
     kind == "base"     ? [0.10, 0.50, 0.20] :
                          [0.95, 0.20, 0.10];
 
-// --- NopSCADlib E20 inner corner bracket (canonical orientation) ---
-//   extrusion_inner_corner_bracket() natively places the L-corner at
-//   (-offset, -offset, 0) where offset = extrusion_tab_thickness(E2020)
-//   + nut_thickness(M4_sliding_t_nut) = 2.0 + 3.7 = 5.7 mm.
-//   After its internal rotate([-90,0,0]), arm1 goes +X and arm2 goes +Y,
-//   which already matches our canonical frame.
-//   translate([5.7, 5.7, 0]) shifts the L-corner to origin.
+// --- BRACKET DESIGN PRINCIPLE ---
+//   This cabinet is a simple rectangular frame with light loads (plastic
+//   bins, ~5 kg each). For 38 of the 42 joints we use the EXTERNAL L
+//   corner bracket (NopSCADlib extrusion_corner_bracket_assembly), which:
+//     - is the cheapest 2020 connector (~0.5 RMB / pc on Taobao)
+//     - is shear-loaded (much stronger than grub-screw friction)
+//     - needs ZERO machining (T-nuts slide into existing slots)
+//     - uses 1 M5 cap screw + 1 sliding T-nut per arm = 2 of each per bracket
+//   For the 4 'bodybase' joints (parallel Y-rails at different X positions,
+//   spanning the body/base junction) the external L bracket cannot engage,
+//   so we use a custom 40 x 40 x 4 mm flat stiffener plate with 4 x M5 cap
+//   screws. (See AGENTS.md case 2 for why we no longer mix inner+external.)
 //
-//   IMPORTANT: NopSCADlib's extrusion_inner_corner_bracket() only supports
-//   GRUB SCREWS (find_screw(hs_grub, ...) is hard-coded inside the library).
-//   Setting grub_screws=false just suppresses ALL screw rendering - it does
-//   NOT render socket head cap screws. To visualise the project's real M5x8
-//   socket-head bolts, we manually overlay NopSCADlib's M5_cap_screw model
-//   at the same hole positions the library uses internally.
-//
-//   For 'bodybase' we render a custom flat angle plate, since the
-//   body Y-rail (X=0..20) and base Y-rail (X=20..40) are PARALLEL and at
-//   different X positions — this is NOT a perpendicular L-joint and so
-//   NopSCADlib's inner-corner bracket can't physically engage it.
-//   Plate: 40 x 40 x 4 mm with 4 x M5 screw heads (visualised as cylinders).
-//   Cx span ±20 (vertical, across z=140 joint, covers body-rail-top to
-//        base-rail-bottom = ±20 from joint center).
-//   Cy span ±20 (horizontal, along Y, sits over both rails).
-//   Cz thickness ±2 (perpendicular to plate).
+//   NOTE on canonical pose:
+//     NopSCADlib's extrusion_corner_bracket_assembly(E20_corner_bracket_M5)
+//     places its L-spine along the canonical Z axis (+/-10 mm), with plate
+//     1 (length along +Y, normal +X, sits on profile-1 +X face) and plate
+//     2 (length along +X, normal +Y, sits on profile-2 +Y face).  The
+//     existing bracket transform M (built from leg1/leg2/back in
+//     compute_brackets) maps:
+//        canonical X -> world leg1 (profile-1 long axis)
+//        canonical Y -> world leg2 (profile-2 long axis)
+//        canonical Z -> world body = -back   (cabinet interior side)
+//     so this cascades to: plate 1 long edge along profile-1, plate 2
+//     long edge along profile-2, spine across the corner-shared width.
+//     No extra rotation needed.
 module mybracket(kind="body") {
     color(bracket_color(kind))
         if (kind == "bodybase") {
+            // Custom flat stiffener plate (40x40x4) for parallel-rail joint
             translate([-20, -20, -2])
                 cube([40, 40, 4]);
             // 4 M5 socket-head bolts (real NopSCADlib model)
@@ -124,25 +136,9 @@ module mybracket(kind="body") {
                     rotate([180, 0, 0])
                         screw(M5_cap_screw, 8);
         } else {
-            translate([5.7, 5.7, 0]) {
-                extrusion_inner_corner_bracket(E20_inner_corner_bracket,
-                    grub_screws=false, extrusion=E2020);
-                // Overlay real M5x8 cap screws at the bracket's t-nut hole
-                // positions (mirroring NopSCADlib's internal screw placement
-                // logic, but using cap screws instead of grub screws).
-                // E20_inner_corner_bracket = [name, [26,25,4.7], M4_tnut, E2020t, [7,6]]
-                //   bracket_size = [26, 25, 4.7], screw_offsets = [7, 6]
-                //   offset (translation) = extrusion_tab_thickness + tnut_thickness = 5.7
-                let(bsx = 26, bsy = 25, sox = 7, soy = 6, ofs = 5.7)
-                    translate([-ofs, -ofs])
-                        rotate([-90, 0, 0]) {
-                            rotate([0, -90, 180])
-                                translate([bsx - sox, 0, ofs])
-                                    screw(M5_cap_screw, 8);
-                            translate([bsy - soy, 0, ofs])
-                                screw(M5_cap_screw, 8);
-                        }
-            }
+            // External L corner bracket + sliding T-nut + M5x8 cap screw
+            // (assembly module places all three real NopSCADlib models)
+            extrusion_corner_bracket_assembly(E20_corner_bracket_M5);
         }
 }
 

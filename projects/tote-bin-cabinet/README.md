@@ -19,7 +19,7 @@ Box overhangs cabinet front by 20mm (closed) -> serves as handle.
 
 ## Buy list (淘宝 keywords)
 1. **2020 欧标铝型材 1.4mm 壁厚** -- 按 `bom_aluminum.txt` 报价, `cut_list.txt` 切
-2. **2020 暗藏角件 内置 M5** x 38    (柜体30 + 底座8)
+2. **2020 标准外部 L 角码 E20 (M5)** x 38    (柜体30 + 底座8) -- 用 T 螺母 + M5x8 内六角
 3. **20x20x2 角铝 / 长条层板托 358mm** x 10   (每抽屉每侧 1 条)
 4. **柜底加强钢板 40x40x4mm** x 4      (柜-底接头, 替代角件, 4颗 M5)
 5. **2020 M5 T形螺母** x see bom.csv

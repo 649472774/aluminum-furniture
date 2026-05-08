@@ -7,7 +7,7 @@
 "2020 EU profile, base X-rail",2,233,底座前后顶横梁
 "2020 EU profile, base Y-rail (extended)",2,380,"底座左右顶横梁, 加长盖在底座腿上 (承重)"
 20x20x2 角铝 / 长条层板托 (shelf rail),10,358,"每抽屉每侧 1 条, 装在两立柱之间 360mm 净空内 (358mm 留 2mm 余隙吸切割误差)"
-M5 inner corner bracket (内置暗藏角件),38,,全部内嵌: 柜体框架 30 + 底座框架 8
+"M5 external L corner bracket (E20, NopSCADlib model)",38,,"标准外部 L 角码 (E20, 28x28x20mm): 柜体框架 30 + 底座框架 8. 每个角码 2 个 M5 cap screw + 2 个 M5 T-nut"
 M5 stiffener plate 40x40x4mm (柜底加强钢板),4,,"柜-底接头加强板, 4颗 M5 螺栓 (替代原 30mm 角件)"
 "M5 T-nut (sliding, for 2020)",120,,T形螺母 (角件38*2 + 加强板4*4 + 层板托10*2)
 M5x8 socket head bolt,120,,内六角螺丝

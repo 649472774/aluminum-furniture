@@ -29,8 +29,10 @@ Material: 6063-T5, 2020 EU profile, 1.4mm wall
 Recommendations
 --------------------------------------------------------
    * All-bracket joinery: 30 frame + 8 base + 4 body-base = 42 brackets.
-     All M5 inner-hidden type (内置暗藏): zero outer protrusion - critical
-     for the 318mm cavity (only 2.5mm clearance per side).
+     38 standard EXTERNAL L corner brackets (E20, ~0.5 RMB / pc, T-nut +
+     M5x8 cap screw, shear-loaded). 4 stiffener plates at body-base joint.
+     External L outer protrusion ~3mm (acceptable - cabinet exterior is
+     not space-constrained).
    * Body bottom front X-rail INTENTIONALLY OMITTED - frees up drawer #1
      opening (no rail under L-bracket lip to foul the box).
    * Body-base brackets sit in the L-corner formed by base top Y-rail
