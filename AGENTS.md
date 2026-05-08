@@ -7,8 +7,8 @@
 
 ## TL;DR (必读)
 
-1. 这是参数化 **2020 EU 铝型材家具** 设计仓库 (1.4mm 壁厚 6063-T5)。
-2. 每个家具 = `projects/<kebab-case-name>/` 一个目录，里面**只有 `design.py` 是手写的**，其它全是它生成的。
+1. 这是参数化 **EU 标准铝型材家具** 设计 monorepo。型材规格 (2020 / 2040 / 3030 / 3060 / 4040 ...)、壁厚 (1.4 / 1.8 / 2.0mm)、合金 (6063-T5 / 6061-T6) 与配套连接件**按家具项目独立选**，**不是仓库级统一约定**。
+2. 每个家具 = `projects/<kebab-case-name>/` 一个目录，里面**只有 `design.py` 是手写的**，其它全是它生成的。`design.py` 顶部必须明确声明本项目用的型材规格 / 壁厚 / 连接件型号 (见 §设计原则 #0)。
 3. **角件、螺栓、T 螺母、型材必须用 NopSCADlib 真实模型**渲染，**禁止用 `cube()` / `cylinder()` 自己画几何体假装成零件**。
 4. 不要为了省事走"补丁式绕过"。先**诊断根因**（看 NopSCADlib 源码、复现），再选最规范的修法。详见 §反面教训。
 5. 改完一定**本地 / 云端跑一遍 `python design.py`** 确认能出图，再 commit。
@@ -17,13 +17,23 @@
 
 ## 项目目的
 
-参数化设计 **2020 EU 铝型材家具** (1.4mm 壁厚 6063-T5)。
-每个家具 = `projects/<name>/` 目录 + 一个 `design.py` 主脚本。
+参数化设计 **EU 标准铝型材家具**。每个家具 = `projects/<name>/` 目录 + 一个 `design.py` 主脚本，**自由选**型材规格 / 壁厚 / 合金 / 连接件型号。
+
+常见可选 (参考，非穷举)：
+
+| 维度 | 常见取值 |
+|------|----------|
+| 型材规格 | **2020** / 2040 / **3030** / 3060 / **4040** / 4080 / 6060 |
+| 壁厚 | 1.4mm (经济款) / 1.8mm (标准) / 2.0mm (重载) |
+| 合金 | 6063-T5 (大多数家具) / 6061-T6 (高强度需求) |
+| 主螺纹 | M4 (轻载) / **M5** (常用 2020/3030) / M6 (4040 及以上) / M8 (重载节点) |
+
+具体每个项目用什么 → 在该项目的 `design.py` 顶部写死并注释原因，且要选**配套**的连接件 (如 4040 型材就别用 E20_corner_bracket)。
 
 ## 技术栈
 
 - **OpenSCAD** 2024+ (建模)
-- **[NopSCADlib](https://github.com/nophead/NopSCADlib)** (真实零件库，必须用真实型号渲染，不要自己画空心方管假装是 2020)
+- **[NopSCADlib](https://github.com/nophead/NopSCADlib)** (真实零件库，覆盖 E2020/E2040/E3030/E3060/E4040 等型材 + 配套角码 + 螺栓 T 螺母，**必须用真实型号渲染**，不要自己画空心方管假装铝型材)
 - **Python 3.10+** (生成 SCAD / 计算 BOM / 切割优化)，**无第三方 pip 依赖**（标准库 only：`os/sys/csv/math/subprocess/textwrap/pathlib/shutil`）
 - **平台**：Windows 主开发，Linux 云端 CI 跑同一份代码
 
@@ -33,31 +43,56 @@
 
 ### 设计原则
 
+0. **每个项目的 `design.py` 顶部必须显式声明本项目的型材体系**，作为后续所有 BOM / 角码 / 螺栓选型的依据。模板：
+
+   ```python
+   # ===== Profile system (this project) =====
+   PROFILE      = "E2020"        # NopSCADlib type id, 见 extrusions.scad
+   P            = 20             # profile size (mm), 用于几何计算
+   WALL_MM      = 1.4            # 壁厚: 经济款 1.4 / 标准 1.8 / 重载 2.0
+   ALLOY        = "6063-T5"      # 给 BOM 询价用
+   MAIN_THREAD  = "M5"           # 主螺纹: 2020/3030 常用 M5, 4040 用 M6
+   BRACKET_TYPE = "external_L"   # 默认值, 见 §设计原则 #3
+   ```
+
+   **不要假设全仓库都用 2020/M5** — `tote-bin-cabinet` 用 2020/M5 只是**那个项目的选择**，不是仓库级默认。
 1. **角件 / 螺栓 / T 螺母 / 型材都用真实 NopSCADlib 模型**，**禁止用 `cube()` / `cylinder()` 假装成零件**。
-   - 例外：本项目自定义的"加强钢板"(40x40x4 plate) 是真实零件 (淘宝可买)，用 `cube()` 画基体可以；但其上的螺栓头**仍必须**用 `screw(M5_cap_screw, 8)` 真实模型。
+   - 例外：项目自定义的"加强钢板"等真实零件 (淘宝可买且 NopSCADlib 没收录) 可以用 `cube()` 画基体；但其上的螺栓头 / 螺母**仍必须**用 `screw(...)` / `nut(...)` 真实模型。
 2. **角件位置在型材中心线交点**，不要放在边缘。
-3. **承重连接默认用外部 L 角码 + T 螺母 + M5×8 内六角** (`extrusion_corner_bracket_assembly`)。
+3. **承重连接默认用外部 L 角码 + T 螺母 + 内六角** (`extrusion_corner_bracket_assembly`)。具体型号要**配本项目的型材规格**：
+
+   | 项目型材 | 默认外部 L 角码 (NopSCADlib) | 默认螺纹 |
+   |----------|------------------------------|----------|
+   | 2020 | `E20_corner_bracket` (默认 M4 → **重定义改 M5**) | M5 |
+   | 3030 | `E30_corner_bracket` | M5/M6 |
+   | 4040 | `E40_corner_bracket` | M6/M8 |
+
    - ⚠️ NopSCADlib 的 `extrusion_inner_corner_bracket()` (内嵌暗藏角码) **只支持画顶丝** (内部第 45 行写死 `find_screw(hs_grub, ...)`)，`grub_screws=false` 仅仅是**不画任何螺栓**。
    - **禁止** "内嵌角码 + 自己再叠 cap screw" — 现实里同一个接头不可能同时有内嵌顶丝和外露内六角，会造成视觉冲突 + BOM 与渲染不一致 (见 §反面教训 案例 2)。
    - **简单方框统一一种连接件即可，不要混用**。如果一定要用内嵌暗藏角码 (例如外观要求 "零外露")，就**整套全用内嵌 + 顶丝**，BOM 也得是顶丝。
-   - 复杂多杆汇聚节点 (3 杆 / 4 杆) 用 `extrusion_corner_bracket_3D_2020` 等真实模型，**未来工作**，目前未实现。
+   - 复杂多杆汇聚节点 (3 杆 / 4 杆) 用 `extrusion_corner_bracket_3D_<size>` 系列 (`_2020` / `_3030` / `_4040`)，**未来工作**，目前未实现。
    - **禁止用 `cylinder()` 假装螺栓头**（违反第 1 条同样精神）。
 4. **底脚立柱 Z 轴必须和主体立柱 Z 轴对齐**（受力直传到 Y 杆，不悬空）。
-5. **所有尺寸常量集中在 `design.py` 顶部**（`W / D / HB / DC / P / ...`），方便用户改了重跑。
+5. **所有尺寸常量集中在 `design.py` 顶部**（`PROFILE / P / W / D / HB / DC / ...`），方便用户改了重跑。
 6. **Y 杆延伸过立柱接缝**（"post-on-beam"），让承重沿 Y 杆传递，不集中在角件螺栓上。
 7. **加工容差预算**：见 §加工容差预算 — 角铝层板托等内嵌件**比净空小 2-5mm**。
+8. **跨项目复用代码前先确认 PROFILE 一致** — 抽 `common/` 的时候，凡是涉及具体型材尺寸 / 螺纹规格的函数都要参数化，**不要把 P=20 / M5 写死**。
 
-### 已知 NopSCADlib 真实零件 (项目里用过)
+### 已知 NopSCADlib 真实零件
+
+> 下表覆盖**所有当前 / 未来可能用到的型号**，不限于已实现的项目。挑用时按本项目 `PROFILE` 选对应行。
 
 | 用途 | NopSCADlib 类型 | 备注 |
 |------|------------------|------|
-| 2020 EU 型材 | `extrusion(E2020, length)` | `<NopSCADlib/vitamins/extrusions.scad>` |
-| **外部 L 角码 (默认)** | `extrusion_corner_bracket_assembly(E20_corner_bracket_M5)` | 含 sliding T-nut + M5 cap screw 一体渲染。**项目重定义** `E20_corner_bracket_M5` 把 NopSCADlib 默认的 M4 改成 M5 |
+| EU 型材 (型号见 `vitamins/extrusions.scad`) | `extrusion(E2020 / E2040 / E3030 / E3060 / E4040 / E4080, length)` | NopSCADlib 收录全套 EU 标准 |
+| 外部 L 角码 (项目用过：2020) | `extrusion_corner_bracket_assembly(E20_corner_bracket_M5)` | 含 T 螺母 + cap screw 一体渲染。NopSCADlib 默认 M4，**tote-bin-cabinet 重定义为 M5** |
+| 外部 L 角码 (其他规格) | `extrusion_corner_bracket_assembly(E30_corner_bracket / E40_corner_bracket)` | 3030 / 4040 默认配 M5/M6/M8，看具体定义 |
 | 内角件 (慎用) | `extrusion_inner_corner_bracket(E20_inner_corner_bracket, ...)` | 只支持顶丝渲染，见原则 #3；**不要再和 cap screw 叠用** |
-| 三向 / 多杆角连接器 | `extrusion_corner_bracket_3D_2020` | **保留给未来复杂节点** (3+ 杆汇聚)，目前 tote-bin-cabinet 没用到 |
-| 内六角螺栓 | `screw(M5_cap_screw, length)` | head_dia ≈ 8.5mm, head_height ≈ 5mm |
-| 顶丝 | `screw(M5_grub_screw, length)` | 通常**不用**，本项目用 cap screw |
-| T 螺母 | `sliding_t_nut(M5_sliding_t_nut)` | 角铝/层托用 |
+| 三向 / 多杆角连接器 | `extrusion_corner_bracket_3D_2020 / _3030 / _4040` | **保留给未来复杂节点** (3+ 杆汇聚)，目前未启用 |
+| 内六角螺栓 | `screw(M4_cap_screw / M5_cap_screw / M6_cap_screw / M8_cap_screw, length)` | M5: head_dia ≈ 8.5mm, head_height ≈ 5mm |
+| 顶丝 | `screw(M*_grub_screw, length)` | 通常**不用**，除非整套走内嵌方案 |
+| T 螺母 (滑入式) | `sliding_t_nut(M4_sliding_t_nut / M5_sliding_t_nut / M6_sliding_t_nut / M8_sliding_t_nut)` | 配对应螺纹 |
+| 调节脚 | `leadnut(M8_leadnut)` 等 | 按重载需求选 M6/M8 |
 
 新加任何零件**先去 `~/.local/share/OpenSCAD/libraries/NopSCADlib/vitamins/` (Linux) 或 `Documents\OpenSCAD\libraries\NopSCADlib\vitamins\` (Windows OneDrive) 找现成的**，找不到再考虑自定义。
 
@@ -294,8 +329,13 @@ Done:
 
 ## 当前 monorepo 状态
 
-- 还没抽取 `common/` 公共代码 — 等第二个家具项目出现时再抽
-- 第一个项目 `tote-bin-cabinet` 已可下料生产
+- 还没抽取 `common/` 公共代码 — 等第二个家具项目出现时再抽。抽的时候**型材规格 / 螺纹必须参数化**，不要写死 `P=20` / `M5`。
+- 已实现项目：
+
+  | 项目 | 型材 | 壁厚 | 合金 | 主螺纹 | 默认连接件 | 状态 |
+  |------|------|------|------|--------|-------------|------|
+  | `tote-bin-cabinet` | 2020 | 1.4mm | 6063-T5 | M5 | 外部 L (`E20_corner_bracket_M5`) + 加强钢板 | 可下料生产 |
+
 - AGENTS.md 已记录的反面教训：2 例 (案例 1, 案例 2)
 
 ## 未来工作 / 已延后 (deferred, **不是** abandoned)
