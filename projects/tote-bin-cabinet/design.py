@@ -264,7 +264,7 @@ for (z = {MID}) {{ yrail(0, z); yrail(W-P, z); }}
 
 // ============ M5 INNER CORNER BRACKETS ============
 // Two render modes (toggle REAL_BRACKETS in design.py):
-//   true  = realistic L-shaped brackets with grub-screw heads
+//   true  = realistic L-shaped brackets with M5 socket-head bolts
 //   false = simple colored cubes straddling each L-edge (faster)
 //   DARK BLUE  = body frame brackets
 //   DARK GREEN = base frame brackets
@@ -304,9 +304,15 @@ module mybracket(kind="body") {{
                 translate([dx, dy, 2])
                     cylinder(h = 3, r = 4.2, $fn = 18);
         }} else {{
+            // NopSCADlib inner-corner brackets support grub screws or empty holes.
+            // For project-standard M5x8 hardware visualization, add two socket-head
+            // bolt heads as visual proxies on the two bracket arms.
             translate([5.7, 5.7, 0])
                 extrusion_inner_corner_bracket(E20_inner_corner_bracket,
                     grub_screws=false, extrusion=E2020);
+            for (xy = [[12, 2.35], [2.35, 12]])
+                translate([xy[0], xy[1], 2.35])
+                    cylinder(h = 3, r = 4.2, $fn = 18);
         }}
 }}
 
