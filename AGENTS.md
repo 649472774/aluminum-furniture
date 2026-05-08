@@ -20,7 +20,11 @@
 1. **角件用真实 NopSCADlib 模型** (`bracket()` from NopSCADlib)，**禁止自己画方块假装角件**
 2. **角件位置在型材中心线交点**，不要放在边缘
 3. **承重连接用 T 螺母 + M5×8 内六角**，不要默认用顶丝 (grub screw)
-   - 在 NopSCADlib bracket() 调用里设 `grub_screws=false` 才会渲染真实螺栓头
+   - ⚠️ NopSCADlib 的 `extrusion_inner_corner_bracket()` **只支持画顶丝** (内部写死了 `find_screw(hs_grub, ...)`)
+   - `grub_screws=false` 仅仅是**不画任何螺栓**，并不会画出 cap screw
+   - 要在渲染图中看到真实的 M5×8 内六角螺栓头，必须**手动叠加 NopSCADlib 真实模型**：
+     `screw(M5_cap_screw, 8)`
+   - **禁止用 `cylinder()` 假装螺栓头**（违反第 1 条同样精神）
 4. **底脚立柱 Z 轴必须和主体立柱 Z 轴对齐**（受力直传到 Y 杆，不悬空）
 5. 所有尺寸常量集中在 `design.py` 顶部，方便用户改了重跑
 

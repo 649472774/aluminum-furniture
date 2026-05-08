@@ -285,6 +285,13 @@ function bracket_color(kind) =
 //   which already matches our canonical frame.
 //   translate([5.7, 5.7, 0]) shifts the L-corner to origin.
 //
+//   IMPORTANT: NopSCADlib's extrusion_inner_corner_bracket() only supports
+//   GRUB SCREWS (find_screw(hs_grub, ...) is hard-coded inside the library).
+//   Setting grub_screws=false just suppresses ALL screw rendering - it does
+//   NOT render socket head cap screws. To visualise the project's real M5x8
+//   socket-head bolts, we manually overlay NopSCADlib's M5_cap_screw model
+//   at the same hole positions the library uses internally.
+//
 //   For 'bodybase' we render a custom flat angle plate, since the
 //   body Y-rail (X=0..20) and base Y-rail (X=20..40) are PARALLEL and at
 //   different X positions — this is NOT a perpendicular L-joint and so
@@ -299,14 +306,31 @@ module mybracket(kind="body") {{
         if (kind == "bodybase") {{
             translate([-20, -20, -2])
                 cube([40, 40, 4]);
-            // 4 M5 socket-head bolt heads (visual)
+            // 4 M5 socket-head bolts (real NopSCADlib model)
             for (dx = [-12, 12], dy = [-12, 12])
                 translate([dx, dy, 2])
-                    cylinder(h = 3, r = 4.2, $fn = 18);
+                    rotate([180, 0, 0])
+                        screw(M5_cap_screw, 8);
         }} else {{
-            translate([5.7, 5.7, 0])
+            translate([5.7, 5.7, 0]) {{
                 extrusion_inner_corner_bracket(E20_inner_corner_bracket,
                     grub_screws=false, extrusion=E2020);
+                // Overlay real M5x8 cap screws at the bracket's t-nut hole
+                // positions (mirroring NopSCADlib's internal screw placement
+                // logic, but using cap screws instead of grub screws).
+                // E20_inner_corner_bracket = [name, [26,25,4.7], M4_tnut, E2020t, [7,6]]
+                //   bracket_size = [26, 25, 4.7], screw_offsets = [7, 6]
+                //   offset (translation) = extrusion_tab_thickness + tnut_thickness = 5.7
+                let(bsx = 26, bsy = 25, sox = 7, soy = 6, ofs = 5.7)
+                    translate([-ofs, -ofs])
+                        rotate([-90, 0, 0]) {{
+                            rotate([0, -90, 180])
+                                translate([bsx - sox, 0, ofs])
+                                    screw(M5_cap_screw, 8);
+                            translate([bsy - soy, 0, ofs])
+                                screw(M5_cap_screw, 8);
+                        }}
+            }}
         }}
 }}
 
