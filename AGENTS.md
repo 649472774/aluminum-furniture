@@ -36,10 +36,11 @@
 1. **角件 / 螺栓 / T 螺母 / 型材都用真实 NopSCADlib 模型**，**禁止用 `cube()` / `cylinder()` 假装成零件**。
    - 例外：本项目自定义的"加强钢板"(40x40x4 plate) 是真实零件 (淘宝可买)，用 `cube()` 画基体可以；但其上的螺栓头**仍必须**用 `screw(M5_cap_screw, 8)` 真实模型。
 2. **角件位置在型材中心线交点**，不要放在边缘。
-3. **承重连接用 T 螺母 + M5×8 内六角**，不要默认用顶丝 (grub screw)。
-   - ⚠️ NopSCADlib 的 `extrusion_inner_corner_bracket()` **只支持画顶丝** (内部第 45 行写死 `find_screw(hs_grub, ...)`)。
-   - `grub_screws=false` 仅仅是**不画任何螺栓**，并不会画出 cap screw。
-   - 要在渲染图中看到真实的 M5×8 内六角螺栓头，**必须手动叠加 NopSCADlib 真实模型** `screw(M5_cap_screw, 8)`，位置参考 `extrusion_inner_corner_bracket_screw_offsets(...)`。
+3. **承重连接默认用外部 L 角码 + T 螺母 + M5×8 内六角** (`extrusion_corner_bracket_assembly`)。
+   - ⚠️ NopSCADlib 的 `extrusion_inner_corner_bracket()` (内嵌暗藏角码) **只支持画顶丝** (内部第 45 行写死 `find_screw(hs_grub, ...)`)，`grub_screws=false` 仅仅是**不画任何螺栓**。
+   - **禁止** "内嵌角码 + 自己再叠 cap screw" — 现实里同一个接头不可能同时有内嵌顶丝和外露内六角，会造成视觉冲突 + BOM 与渲染不一致 (见 §反面教训 案例 2)。
+   - **简单方框统一一种连接件即可，不要混用**。如果一定要用内嵌暗藏角码 (例如外观要求 "零外露")，就**整套全用内嵌 + 顶丝**，BOM 也得是顶丝。
+   - 复杂多杆汇聚节点 (3 杆 / 4 杆) 用 `extrusion_corner_bracket_3D_2020` 等真实模型，**未来工作**，目前未实现。
    - **禁止用 `cylinder()` 假装螺栓头**（违反第 1 条同样精神）。
 4. **底脚立柱 Z 轴必须和主体立柱 Z 轴对齐**（受力直传到 Y 杆，不悬空）。
 5. **所有尺寸常量集中在 `design.py` 顶部**（`W / D / HB / DC / P / ...`），方便用户改了重跑。
@@ -51,7 +52,9 @@
 | 用途 | NopSCADlib 类型 | 备注 |
 |------|------------------|------|
 | 2020 EU 型材 | `extrusion(E2020, length)` | `<NopSCADlib/vitamins/extrusions.scad>` |
-| 内角件 | `extrusion_inner_corner_bracket(E20_inner_corner_bracket, ...)` | 只支持顶丝渲染，见原则 #3 |
+| **外部 L 角码 (默认)** | `extrusion_corner_bracket_assembly(E20_corner_bracket_M5)` | 含 sliding T-nut + M5 cap screw 一体渲染。**项目重定义** `E20_corner_bracket_M5` 把 NopSCADlib 默认的 M4 改成 M5 |
+| 内角件 (慎用) | `extrusion_inner_corner_bracket(E20_inner_corner_bracket, ...)` | 只支持顶丝渲染，见原则 #3；**不要再和 cap screw 叠用** |
+| 三向 / 多杆角连接器 | `extrusion_corner_bracket_3D_2020` | **保留给未来复杂节点** (3+ 杆汇聚)，目前 tote-bin-cabinet 没用到 |
 | 内六角螺栓 | `screw(M5_cap_screw, length)` | head_dia ≈ 8.5mm, head_height ≈ 5mm |
 | 顶丝 | `screw(M5_grub_screw, length)` | 通常**不用**，本项目用 cap screw |
 | T 螺母 | `sliding_t_nut(M5_sliding_t_nut)` | 角铝/层托用 |
@@ -247,9 +250,29 @@ Done:
 - 任何"画个 cube/cylinder 装饰一下"的想法，触发反思：**是不是在掩盖没修对的根因？**
 - 派任务给 cloud agent 时，用户最好明写"禁止补丁式绕过、必须看 NopSCADlib 源码做根因分析"，能减少这类事故。
 
----
+### 案例 2：内嵌角码 + 外露 cap screw 同时画 (2026-05-09)
 
-## 派任务给 cloud agent 的模板 (用户参考)
+**任务**: 用户反馈"螺丝虽然成功加上了，但是原本的内嵌连接器还在 — 内嵌顶丝角码和内六角螺丝按理说不应该同时出现"。
+
+**之前的做法 (案例 1 修复) (❌ 不彻底)**:
+- 案例 1 解决了 "用 cylinder 假装螺栓头" 的问题，改成叠加真实 `screw(M5_cap_screw, 8)`。
+- 但**仍然保留了内嵌的 `extrusion_inner_corner_bracket()`**，等于在同一个接头上画了两套互斥的紧固件 (内嵌顶丝 + 外露内六角)。
+- **现实根本装不出来**：内嵌角码是塞进型材槽里、靠顶丝顶死；外部 L 角码是贴在型材外面、靠 T 螺母 + cap screw 拉住。一个接头只能选一种。
+
+**正确做法 (本次)**:
+1. 看 NopSCADlib 源码，发现库里有现成的 `extrusion_corner_bracket_assembly(type)` (`extrusion_bracket.scad:145`) — 自带 sliding T-nut + 自动选 cap screw + 钻孔，整套一体。
+2. 项目里**重定义** `E20_corner_bracket_M5` 把 NopSCADlib 默认的 M4 sliding T-nut 改成 M5，让 assembly 自动选 M5 cap screw。
+3. 把 `mybracket()` 里 body / base 分支改成只调 `extrusion_corner_bracket_assembly(E20_corner_bracket_M5)`，**删掉**之前内嵌角码 + 手叠 cap screw 那一坨。
+4. body-base 接头是平行 Y 杆 (不是垂直角)，外部 L 装不上 → 保留自定义 40x40x4 加强钢板 + 4 颗 M5 cap screw (这是真实零件，淘宝可买，符合原则 #1 例外条款)。
+5. 更新 BOM 描述: "M5 inner corner bracket" → "M5 external L corner bracket (E20)"。
+
+**教训**:
+- 要给一个接头加紧固件之前，**先确认这个角件本身是不是已经自带紧固件模型**。两套紧固件同时出现在同一接头 = 视觉与现实不一致 = BOM 也不可信。
+- "在原方案上叠加补救" 不一定是最少改动 — 有时**整体换更合适的零件型号**更省事。本次 30+ 个接头，从 `extrusion_inner_corner_bracket` + 叠 cap screw → 直接 `extrusion_corner_bracket_assembly`，反而更短更对。
+- **简单家具不要混用多种连接件型号**。混用只在以下两种情况合理：① 几何上必须 (如本项目的 body-base 平行 Y 杆位置只能用平钢板)；② 真实加工厂会按图区分发料。否则统一一种型号最省事、装配最不容易出错、BOM 也最干净。
+- "复杂多杆节点用 3D 角连接器" 是**未来工作**，不是 abandoned — 等第一个有 3+ 杆汇聚的家具项目出现时启用 `extrusion_corner_bracket_3D_2020`。
+
+---
 
 如果用 `/delegate` 或 GitHub Issue 派 cloud agent，**任务描述里建议显式包含**：
 
@@ -273,4 +296,9 @@ Done:
 
 - 还没抽取 `common/` 公共代码 — 等第二个家具项目出现时再抽
 - 第一个项目 `tote-bin-cabinet` 已可下料生产
-- AGENTS.md 已记录的反面教训：1 例 (案例 1)
+- AGENTS.md 已记录的反面教训：2 例 (案例 1, 案例 2)
+
+## 未来工作 / 已延后 (deferred, **不是** abandoned)
+
+- **复杂多杆汇聚节点的 3D 角连接器**: NopSCADlib 提供 `extrusion_corner_bracket_3D_2020` 等真实模型，专门给 3 杆 / 4 杆汇聚的立方角点用 (例如完整 3D cube frame、桌腿与横梁交点)。tote-bin-cabinet 是简单 2D 框架堆叠，所有接头都是 2 杆 90°，外部 L 角码足够。未来出现需要 3+ 杆汇聚的家具 (如 corner-desk、3D 工作台) 时启用，并把这条挪到 §设计原则。
+- 复杂节点可能需要打孔攻丝 → 由加工厂处理 (BOM 里需要新增一栏标注哪些型材端面要攻丝)。
