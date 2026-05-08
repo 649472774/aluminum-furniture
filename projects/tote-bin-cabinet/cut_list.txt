@@ -1,0 +1,39 @@
+=== Cut List (first-fit-decreasing, 3mm kerf) ===
+
+Bar 1  (4000mm stock):
+   -  800 mm   (2020 EU profile, body vertical (Z post))
+   -  800 mm   (2020 EU profile, body vertical (Z post))
+   -  800 mm   (2020 EU profile, body vertical (Z post))
+   -  800 mm   (2020 EU profile, body vertical (Z post))
+   -  400 mm   (2020 EU profile, body Y-rail bottom (extended))
+   -  380 mm   (2020 EU profile, base Y-rail (extended))
+   used 3995 mm  |  waste 5 mm
+
+Bar 2  (4000mm stock):
+   -  400 mm   (2020 EU profile, body Y-rail bottom (extended))
+   -  380 mm   (2020 EU profile, base Y-rail (extended))
+   -  360 mm   (2020 EU profile, body Y-rail (D direction))
+   -  360 mm   (2020 EU profile, body Y-rail (D direction))
+   -  360 mm   (2020 EU profile, body Y-rail (D direction))
+   -  360 mm   (2020 EU profile, body Y-rail (D direction))
+   -  360 mm   (2020 EU profile, body Y-rail (D direction))
+   -  360 mm   (2020 EU profile, body Y-rail (D direction))
+   -  360 mm   (2020 EU profile, body Y-rail (D direction))
+   -  360 mm   (2020 EU profile, body Y-rail (D direction))
+   -  273 mm   (2020 EU profile, body X-rail (W direction))
+   used 3963 mm  |  waste 37 mm
+
+Bar 3  (4000mm stock):
+   -  360 mm   (2020 EU profile, body Y-rail (D direction))
+   -  360 mm   (2020 EU profile, body Y-rail (D direction))
+   -  273 mm   (2020 EU profile, body X-rail (W direction))
+   -  273 mm   (2020 EU profile, body X-rail (W direction))
+   -  233 mm   (2020 EU profile, base X-rail)
+   -  233 mm   (2020 EU profile, base X-rail)
+   -  120 mm   (2020 EU profile, base vertical (leg))
+   -  120 mm   (2020 EU profile, base vertical (leg))
+   -  120 mm   (2020 EU profile, base vertical (leg))
+   -  120 mm   (2020 EU profile, base vertical (leg))
+   used 2239 mm  |  waste 1761 mm
+
+TOTAL stock: 12000 mm (12.00 m)  -> buy 3 bars

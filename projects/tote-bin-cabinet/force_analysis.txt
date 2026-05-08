@@ -1,0 +1,46 @@
+=========================================================
+   Force Analysis  --  313x400x960mm 5-drawer + base
+=========================================================
+Material: 6063-T5, 2020 EU profile, 1.4mm wall
+   I = 7000 mm^4    E = 68900 MPa
+
+[A] Drawer support deflection (per loaded drawer)
+--------------------------------------------------------
+   Load per side rail   : 39.2 N  (8 kg/drawer)
+   Rail span (Y)        : 360 mm
+   Center deflection    : 0.049 mm
+   Span/deflection      : 1/7284    OK
+   Verdict              : Easily handles 8 kg/drawer
+
+[B] Side push 5 kgf at top  (cabinet height = 960mm)
+--------------------------------------------------------
+   Top sway              : 7.18 mm
+   Side-tip moment       : 47.0 N*m
+   Resisting moment      : 69.6 N*m  (WB/2 = 136.5mm lever)
+   Verdict               : OK - WONT tip sideways
+
+[C] Forward tipping (all 5 drawers pulled out 190mm)
+--------------------------------------------------------
+   Drawer COG offset    : 10 mm from front pivot
+                          (still behind pivot - safe)
+   Net resisting moment : 102.0 N*m
+   Verdict              : OK
+
+Recommendations
+--------------------------------------------------------
+   * All-bracket joinery: 30 frame + 8 base + 4 body-base = 42 brackets.
+     All M5 inner-hidden type (内置暗藏): zero outer protrusion - critical
+     for the 318mm cavity (only 2.5mm clearance per side).
+   * Body bottom front X-rail INTENTIONALLY OMITTED - frees up drawer #1
+     opening (no rail under L-bracket lip to foul the box).
+   * Body-base brackets sit in the L-corner formed by base top Y-rail
+     (top T-slot opens +Z) and body bottom Y-rail (inner T-slot opens
+     inward). 2 brackets per side, near front and back of the overlap.
+   * Bracket strength: each bracket safe load ~3 kN; total system
+     ~30x over-spec for the actual ~100N loads.
+   * Sway 7.2mm is acceptable; add a 3mm back panel (between
+     body verticals + back X-rails) to cut sway ~50% if you'll lean
+     things against the side.
+   * Don't pull 3+ heavily-loaded drawers at once.
+   * Wall-anchor the back top rail with one L-bracket
+     to a stud is cheap insurance against forward tip.

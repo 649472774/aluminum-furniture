@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+
+# OpenSCAD
+*.bak
+
+# Backups (本地大改前手动备份, 不入库)
+*.backup_*
+*_backup.*
+*_v[0-9]*.py
+
+# OS
+Thumbs.db
+.DS_Store
+desktop.ini
+
+# IDE
+.vscode/
+.idea/
+
+# 临时
+*.tmp
+*.swp
+~$*
